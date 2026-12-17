@@ -1,0 +1,1316 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>蟲力蛹現｜AI 智慧農務決策與玉米逆境中控台</title>
+  <!-- PWA 全螢幕 APP 設定 (支援 iOS 與 Android) -->
+  <meta name="theme-color" content="#0f3d2e" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="蟲力蛹現" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <link id="appleTouchIcon" rel="apple-touch-icon" />
+  <link id="pwaManifest" rel="manifest" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap');
+    body {
+      font-family: 'Noto Sans TC', sans-serif;
+      background-color: #f3f6f4;
+      color: #1f2937;
+    }
+    .tab-active {
+      background-color: #f59e0b;
+      color: #111827;
+      font-weight: 700;
+      box-shadow: 0 4px 12px rgba(245, 158, 11, 0.35);
+    }
+    .tab-inactive {
+      background-color: rgba(255, 255, 255, 0.12);
+      color: #e5e7eb;
+    }
+    .tab-inactive:hover {
+      background-color: rgba(255, 255, 255, 0.22);
+    }
+    .drop-active {
+      border-color: #059669 !important;
+      background-color: #d1fae5 !important;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- 頂部主視覺與導覽列 -->
+  <header class="bg-gradient-to-r from-[#0f3d2e] via-[#14533e] to-[#0d3326] text-white shadow-lg">
+    <div class="max-w-6xl mx-auto px-4 py-5">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3 mb-5">
+        <div>
+          <div class="flex flex-wrap items-center gap-2 mb-1.5">
+            <span class="bg-amber-400 text-gray-900 text-xs font-bold px-2.5 py-0.5 rounded-full">
+              116年度氣候變遷創意實作競賽・智慧農業三段式 AI 系統
+            </span>
+            <span class="text-emerald-200 text-xs font-medium">
+              團隊：蛹續蟲生 (Sustainable Insect Resilience)
+            </span>
+          </div>
+          <h1 class="text-2xl md:text-3xl font-black tracking-tight">
+            蟲力蛹現｜<span class="text-amber-300">AI 智慧農務決策與玉米逆境中控台</span>
+          </h1>
+        </div>
+        <div class="text-left md:text-right text-xs text-emerald-100 bg-white/10 px-3.5 py-2 rounded-xl border border-white/15">
+          <div class="font-bold text-amber-300">黑水虻蛹殼幾丁寡糖 (B劑) × 農廢胺基酸促生液 (A劑)</div>
+          <div>自然為本解決方案 (NbS) 精準調適平台</div>
+        </div>
+      </div>
+
+      <!-- 三大分頁切換按鈕 -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-2.5">
+        <button type="button" id="btn-tab1" onclick="switchTab(1)" class="tab-active py-3 px-4 rounded-xl text-sm md:text-base transition flex items-center justify-center gap-2">
+          <span class="w-6 h-6 rounded-full bg-gray-900 text-amber-400 text-xs flex items-center justify-center font-bold">1</span>
+          <span>玉米栽培管理與氣象預警</span>
+        </button>
+        <button type="button" id="btn-tab2" onclick="switchTab(2)" class="tab-inactive py-3 px-4 rounded-xl text-sm md:text-base transition flex items-center justify-center gap-2">
+          <span class="w-6 h-6 rounded-full bg-white/20 text-white text-xs flex items-center justify-center font-bold">2</span>
+          <span>NSGA-II 配比與田間桶數計算</span>
+        </button>
+        <button type="button" id="btn-tab3" onclick="switchTab(3)" class="tab-inactive py-3 px-4 rounded-xl text-sm md:text-base transition flex items-center justify-center gap-2">
+          <span class="w-6 h-6 rounded-full bg-white/20 text-white text-xs flex items-center justify-center font-bold">3</span>
+          <span>AI 葉片影像診斷</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 主內容區 -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-6">
+
+    <!-- ==================== 分頁一：玉米栽培管理與氣象預警 ==================== -->
+    <section id="panel-tab1" class="space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- 左側：田間參數設定 -->
+        <div class="lg:col-span-5 bg-white rounded-2xl shadow-sm border border-gray-200 p-5 space-y-4">
+          <div class="flex items-center justify-between border-b pb-3">
+            <h2 class="font-bold text-lg text-emerald-900">🌽 田間作物與環境設定</h2>
+            <span class="text-xs bg-amber-100 text-amber-900 px-2.5 py-1 rounded-full font-medium">核心聚焦：玉米評估（可擴充）</span>
+          </div>
+
+          <!-- 作物選擇下拉清單（維持12作物，僅玉米可選） -->
+          <div class="relative" id="cropDropdownWrapper">
+            <label class="block text-sm font-bold text-gray-700 mb-1">1. 選擇栽種作物（目前聚焦玉米）</label>
+            <button type="button" onclick="toggleCropDropdown()" class="w-full text-left bg-gray-50 border border-gray-300 rounded-xl px-3.5 py-2.5 text-sm flex items-center justify-between hover:border-emerald-500">
+              <span id="selectedCropsText" class="truncate font-medium text-gray-800">食用玉米與青割玉米(目前主要選項)</span>
+              <span class="text-gray-400 text-xs">▼ 點擊展開</span>
+            </button>
+            <div id="cropDropdown" class="hidden absolute z-20 mt-1 w-full bg-white border border-gray-200 rounded-xl shadow-xl p-3 space-y-1.5 text-sm max-h-72 overflow-y-auto">
+              <label class="flex items-center gap-2 p-1.5 bg-amber-50/90 rounded-lg cursor-pointer font-bold text-emerald-950">
+                <input type="checkbox" class="crop-cb accent-emerald-700" value="食用玉米與青割玉米(目前主要選項)" checked />
+                食用玉米與青割玉米(目前主要選項)
+              </label>
+
+              <div class="text-xs font-bold text-amber-800 bg-amber-50 border border-amber-200/80 px-2 py-1 rounded-md mt-2">
+                (資料收集與建構中)
+              </div>
+
+              <div class="grid grid-cols-2 gap-1 pt-0.5 text-xs text-gray-400 select-none">
+                <label class="flex items-center gap-1.5 p-1 rounded cursor-not-allowed">
+                  <input type="checkbox" disabled class="opacity-40" /> 朝天椒與青辣椒
+                </label>
+                <label class="flex items-center gap-1.5 p-1 rounded cursor-not-allowed">
+                  <input type="checkbox" disabled class="opacity-40" /> 大果番茄
+                </label>
+                <label class="flex items-center gap-1.5 p-1 rounded cursor-not-allowed">
+                  <input type="checkbox" disabled class="opacity-40" /> 小果番茄
+                </label>
+                <label class="flex items-center gap-1.5 p-1 rounded cursor-not-allowed">
+                  <input type="checkbox" disabled class="opacity-40" /> 甜椒
+                </label>
+                <label class="flex items-center gap-1.5 p-1 rounded cursor-not-allowed">
+                  <input type="checkbox" disabled class="opacity-40" /> 馬鈴薯
+                </label>
+                <label class="flex items-center gap-1.5 p-1 rounded cursor-not-allowed">
+                  <input type="checkbox" disabled class="opacity-40" /> 甘藍
+                </label>
+                <label class="flex items-center gap-1.5 p-1 rounded cursor-not-allowed">
+                  <input type="checkbox" disabled class="opacity-40" /> 結球白菜
+                </label>
+                <label class="flex items-center gap-1.5 p-1 rounded cursor-not-allowed">
+                  <input type="checkbox" disabled class="opacity-40" /> 葉萵苣
+                </label>
+                <label class="flex items-center gap-1.5 p-1 rounded cursor-not-allowed">
+                  <input type="checkbox" disabled class="opacity-40" /> 小黃瓜
+                </label>
+                <label class="flex items-center gap-1.5 p-1 rounded cursor-not-allowed">
+                  <input type="checkbox" disabled class="opacity-40" /> 絲瓜
+                </label>
+                <label class="flex items-center gap-1.5 p-1 rounded cursor-not-allowed">
+                  <input type="checkbox" disabled class="opacity-40" /> 菜豆
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <!-- 關鍵生育階段 -->
+          <div>
+            <label for="growthStage" class="block text-sm font-bold text-gray-700 mb-1">2. 目前玉米生育階段</label>
+            <select id="growthStage" onchange="runRiskAssessment()" class="w-full bg-gray-50 border border-gray-300 rounded-xl px-3.5 py-2.5 text-sm font-medium focus:border-emerald-600 outline-none">
+              <option value="seedling">苗期至大喇叭口期（播種後 15–35 天 / 追肥與發根關鍵）</option>
+              <option value="flowering" selected>抽穗吐絲與授粉期（花粉活性與花絲授粉敏感期）</option>
+              <option value="fruiting">乳熟至籽粒充實期（積溫累積與籽粒飽滿期）</option>
+            </select>
+          </div>
+
+          <!-- 產區與氣象設定 -->
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label for="regionSelect" class="block text-sm font-bold text-gray-700">3. 產區氣象參數</label>
+              <a href="https://www.cwa.gov.tw/V8/C/W/County/index.html" target="_blank" rel="noopener noreferrer" class="text-xs text-emerald-700 hover:underline font-medium">
+                ↗ 查詢中央氣象署即時預報
+              </a>
+            </div>
+            <select id="regionSelect" onchange="applyRegionPreset()" class="w-full bg-gray-50 border border-gray-300 rounded-xl px-3.5 py-2 text-sm mb-2.5">
+              <option value="pingtung">屏東高樹/內埔（高溫高濕・授粉熱逆境與茎腐病風險）</option>
+              <option value="chiayi">嘉義朴子/太保（旱作雜糧區・高溫乾旱與葉斑病風險）</option>
+              <option value="changhua">彰化溪湖/二林（秋作春作產區・陣雨濕度波動）</option>
+              <option value="nantou">南投名間/草屯（坡地與河階・溫和氣候基準區）</option>
+              <option value="custom">自行輸入現場溫度與濕度</option>
+            </select>
+            <div class="grid grid-cols-2 gap-2.5">
+              <div class="bg-orange-50 border border-orange-200 rounded-xl p-2.5">
+                <label for="tempInput" class="text-xs text-orange-800 block">未來3日最高溫 (°C)</label>
+                <input type="number" id="tempInput" value="35.5" min="5" max="50" step="0.5" oninput="setCustomRegion(); runRiskAssessment()" class="w-full bg-transparent font-black text-lg text-orange-900 outline-none mt-0.5" />
+              </div>
+              <div class="bg-sky-50 border border-sky-200 rounded-xl p-2.5">
+                <label for="humidInput" class="text-xs text-sky-800 block">相對濕度 / 降雨機率 (%)</label>
+                <input type="number" id="humidInput" value="84" min="0" max="100" step="1" oninput="setCustomRegion(); runRiskAssessment()" class="w-full bg-transparent font-black text-lg text-sky-900 outline-none mt-0.5" />
+              </div>
+            </div>
+          </div>
+
+          <!-- 田區歷史病害風險 -->
+          <div class="bg-amber-50/70 border border-amber-200 rounded-xl p-3">
+            <label class="flex items-start gap-2.5 cursor-pointer">
+              <input type="checkbox" id="wiltHistory" checked onchange="runRiskAssessment()" class="mt-1 accent-amber-600 w-4 h-4" />
+              <div>
+                <span class="text-sm font-bold text-gray-800 block">此田區過去「曾發生莖腐／根腐萎凋」或連作多年</span>
+                <span class="text-xs text-gray-600">勾選後系統將提高 B 劑（幾丁寡糖防禦模組）權重，提前啟動根圈與葉面抗病防禦</span>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <!-- 右側：逆境預警與數位分身建議 -->
+        <div class="lg:col-span-7 bg-white rounded-2xl shadow-sm border border-gray-200 p-5 flex flex-col justify-between space-y-5">
+          <div class="space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b pb-3">
+              <h2 class="font-bold text-lg text-emerald-900">📊 逆境前 3–5 天 AI 精準預警評估</h2>
+              <span id="riskBadge" class="px-3 py-1 rounded-full text-xs font-bold bg-red-100 text-red-800">
+                ⚠️ 高風險雙重逆境預警（高溫授粉逆境＋病害誘發）
+              </span>
+            </div>
+
+            <!-- 風險指數儀表 -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div class="p-3.5 rounded-xl bg-gray-50 border border-gray-200">
+                <div class="flex justify-between text-xs font-bold text-gray-600 mb-1">
+                  <span>高溫熱緊迫與授粉不良風險</span>
+                  <span id="heatScoreText" class="text-orange-600">91 / 100</span>
+                </div>
+                <div class="w-full bg-gray-200 rounded-full h-2.5">
+                  <div id="heatBar" class="bg-orange-500 h-2.5 rounded-full transition-all" style="width: 91%"></div>
+                </div>
+              </div>
+              <div class="p-3.5 rounded-xl bg-gray-50 border border-gray-200">
+                <div class="flex justify-between text-xs font-bold text-gray-600 mb-1">
+                  <span>高溫高濕莖腐／葉斑病風險</span>
+                  <span id="wiltScoreText" class="text-red-600">100 / 100</span>
+                </div>
+                <div class="w-full bg-gray-200 rounded-full h-2.5">
+                  <div id="wiltBar" class="bg-red-600 h-2.5 rounded-full transition-all" style="width: 100%"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 農學處方建議卡 -->
+            <div class="bg-emerald-50/80 border border-emerald-200 rounded-2xl p-4 space-y-2.5">
+              <div class="text-xs font-bold text-emerald-800 uppercase tracking-wider">NSGA-II 多目標最佳化調適處方</div>
+              <h3 id="prescriptionTitle" class="text-lg font-black text-emerald-950">
+                建議比例 A25 : B75（強化抗病防禦＋根圈保護）
+              </h3>
+              <p id="prescriptionDesc" class="text-sm text-gray-700 leading-relaxed">
+                未來 3 日高溫達 35.5°C 且濕度 84%，容易影響玉米花粉活力與花絲授粉，並增加高溫高濕病害風險。建議於逆境來臨前 3–5 天，以稀釋 300 倍進行葉面噴施與根圈灌注，提高幾丁寡糖比例以活化植物防禦反應。
+              </p>
+              <div class="pt-2 flex flex-wrap gap-2 text-xs">
+                <span class="bg-white border border-emerald-200 text-emerald-900 px-2.5 py-1 rounded-lg font-medium">
+                  🧪 A劑（農廢胺基酸）：<strong id="ratioAText">25%</strong>
+                </span>
+                <span class="bg-white border border-emerald-200 text-emerald-900 px-2.5 py-1 rounded-lg font-medium">
+                  🛡️ B劑（黑水虻幾丁寡糖）：<strong id="ratioBText">75%</strong>
+                </span>
+                <span class="bg-white border border-emerald-200 text-emerald-900 px-2.5 py-1 rounded-lg font-medium">
+                  💧 建議稀釋倍數：<strong id="dilutionText">300 倍</strong>
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <button type="button" onclick="applyToCalculator()" class="w-full bg-emerald-800 hover:bg-emerald-900 text-white font-bold py-3.5 px-5 rounded-xl shadow transition flex items-center justify-center gap-2">
+            <span>一鍵套用此處方至「田間桶數計算機」</span>
+            <span>→</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 分頁二：NSGA-II 配比與田間桶數計算 ==================== -->
+    <section id="panel-tab2" class="hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- 左側：田間面積與藥桶規格 -->
+        <div class="lg:col-span-6 bg-white rounded-2xl shadow-sm border border-gray-200 p-5 space-y-4">
+          <div class="border-b pb-3">
+            <h2 class="font-bold text-lg text-emerald-900">🚜 田間施作面積與噴霧桶規格</h2>
+            <p class="text-xs text-gray-500 mt-0.5">支援台灣慣用面積單位自動換算，免按計算機直接配藥</p>
+          </div>
+
+          <div>
+            <label for="areaValue" class="block text-sm font-bold text-gray-700 mb-1">1. 輸入田區面積與單位</label>
+            <div class="flex gap-2">
+              <input type="number" id="areaValue" value="1" min="0" step="0.1" oninput="calculateTanks()" class="w-1/2 bg-gray-50 border border-gray-300 rounded-xl px-3.5 py-2.5 text-base font-bold text-gray-900" />
+              <select id="areaUnit" onchange="calculateTanks()" class="w-1/2 bg-gray-50 border border-gray-300 rounded-xl px-3.5 py-2.5 text-sm font-bold text-gray-800">
+                <option value="fen" selected>分地（約 293.4 坪 / 970 m²）</option>
+                <option value="ping">坪（約 3.306 m²）</option>
+                <option value="jia">甲地（約 2,934 坪 / 0.97 公頃）</option>
+                <option value="ha">公頃（10,000 m²）</option>
+              </select>
+            </div>
+            <div id="areaConvertedText" class="text-xs text-emerald-700 font-medium mt-1.5">
+              換算標準面積：約 0.097 公頃（預估總稀釋水量 97 公升）
+            </div>
+          </div>
+
+          <div>
+            <label for="tankCapacity" class="block text-sm font-bold text-gray-700 mb-1">2. 現場噴霧設備（每桶容量）</label>
+            <select id="tankCapacity" onchange="calculateTanks()" class="w-full bg-gray-50 border border-gray-300 rounded-xl px-3.5 py-2.5 text-sm font-medium">
+              <option value="20" selected>背負式電動噴霧桶（20 公升 / 桶）</option>
+              <option value="25">背負式動力噴霧機（25 公升 / 桶）</option>
+              <option value="200">搬運車／自走式藥桶（200 公升 / 桶）</option>
+              <option value="500">大型田間定置藥槽（500 公升 / 桶）</option>
+            </select>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label for="calcRatio" class="block text-xs font-bold text-gray-700 mb-1">3. A:B 劑複合比例</label>
+              <select id="calcRatio" onchange="calculateTanks()" class="w-full bg-gray-50 border border-gray-300 rounded-xl px-3 py-2 text-sm font-bold text-emerald-900">
+                <option value="25:75" selected>A25 : B75（病害強化防禦）</option>
+                <option value="50:50">A50 : B50（苗期發根／雙效平衡）</option>
+                <option value="75:25">A75 : B25（高溫授粉／籽粒充實）</option>
+              </select>
+            </div>
+            <div>
+              <label for="calcDilution" class="block text-xs font-bold text-gray-700 mb-1">4. 稀釋倍數</label>
+              <select id="calcDilution" onchange="calculateTanks()" class="w-full bg-gray-50 border border-gray-300 rounded-xl px-3 py-2 text-sm font-bold text-emerald-900">
+                <option value="300">300 倍（高風險灌根）</option>
+                <option value="500" selected>500 倍（標準葉面＋根圈）</option>
+                <option value="800">800 倍（日常預防保養）</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="text-xs text-gray-500 bg-gray-50 border border-gray-200 rounded-xl p-3 leading-relaxed">
+            📌 計算基準：以每公頃 1,000 公升稀釋水量估算；若玉米株高較高或採行間根圈灌注，可視現場覆蓋程度微調桶數。
+          </div>
+        </div>
+
+        <!-- 右側：配藥結果清單 -->
+        <div class="lg:col-span-6 bg-gradient-to-br from-[#0f3d2e] to-[#165943] text-white rounded-2xl shadow-md p-6 flex flex-col justify-between space-y-5">
+          <div>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-xs font-bold bg-amber-400 text-gray-900 px-2.5 py-0.5 rounded-full">田間現場配製清單</span>
+              <button type="button" id="copyRecipeBtn" onclick="copyRecipe()" class="text-xs bg-white/15 hover:bg-white/25 border border-white/25 text-white font-medium px-3 py-1 rounded-full transition">
+                📋 複製配藥清單
+              </button>
+            </div>
+            <h3 class="text-xl font-black mt-2">
+              總計需配製 <span id="totalTanksText" class="text-amber-300 text-3xl">4.8</span> 桶
+              <span id="wholeTankHint" class="text-xs font-normal text-emerald-200 ml-1">（現場建議備足 5 桶）</span>
+            </h3>
+            <p id="totalWaterText" class="text-xs text-emerald-200 mt-1">總稀釋用水量：97 公升 ｜ 總原液需求：194 mL</p>
+
+            <div class="mt-5 space-y-3">
+              <div class="bg-white/10 border border-white/15 rounded-xl p-4">
+                <div class="text-xs text-emerald-200 font-bold mb-2">📌 【每一桶水（<span id="perTankLiter">20</span> L）】原液加入量：</div>
+                <div class="grid grid-cols-2 gap-3">
+                  <div class="bg-black/25 rounded-lg p-3">
+                    <span class="text-xs text-amber-300 block">A 劑（農廢胺基酸）</span>
+                    <span id="perTankA" class="text-2xl font-black">10.0 <small class="text-xs font-normal">mL</small></span>
+                  </div>
+                  <div class="bg-black/25 rounded-lg p-3">
+                    <span class="text-xs text-emerald-300 block">B 劑（黑水虻幾丁寡糖）</span>
+                    <span id="perTankB" class="text-2xl font-black">30.0 <small class="text-xs font-normal">mL</small></span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="bg-white/10 border border-white/15 rounded-xl p-4">
+                <div class="text-xs text-emerald-200 font-bold mb-1">📦 本次全區施作【原液總備料量】：</div>
+                <div class="flex justify-between items-center text-sm pt-1">
+                  <span>A 劑總需求：<strong id="totalA" class="text-amber-300 text-base">48 mL</strong></span>
+                  <span>B 劑總需求：<strong id="totalB" class="text-emerald-300 text-base">145 mL</strong></span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="text-xs text-emerald-100/90 bg-black/20 p-3 rounded-xl leading-relaxed">
+            💡 <strong>操作提醒：</strong>請先於藥桶注入 1/2 清水，依序倒入 B 劑與 A 劑攪拌均勻後再補滿清水。避開上午 11:00–下午 2:00 強光時段，於傍晚涼爽時噴施效果最佳。
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 分頁三：AI 葉片影像診斷 ==================== -->
+    <section id="panel-tab3" class="hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- 左側：上傳照片、補充特徵與體驗範本 -->
+        <div class="lg:col-span-5 bg-white rounded-2xl shadow-sm border border-gray-200 p-5 space-y-4">
+          <div class="flex items-center justify-between border-b pb-3">
+            <div>
+              <h2 class="font-bold text-lg text-emerald-900">📷 步驟一：上傳玉米葉片照片與現場觀察</h2>
+              <p class="text-xs text-gray-500 mt-0.5">影像形態優先偵測 × 田間病徵加權，支援正常葉片與病株判讀</p>
+            </div>
+            <button type="button" onclick="resetDiagnosis()" class="text-xs text-gray-500 hover:text-gray-800 border border-gray-200 hover:border-gray-300 px-2.5 py-1 rounded-lg transition">
+              重設
+            </button>
+          </div>
+
+          <!-- 上傳區（支援點擊與拖曳上傳） -->
+          <label id="dropZone" for="leafUpload" class="relative block border-2 border-dashed border-emerald-400 hover:border-emerald-600 bg-emerald-50/40 hover:bg-emerald-50 rounded-2xl p-5 text-center cursor-pointer transition overflow-hidden">
+            <span class="absolute top-2.5 left-2.5 w-3.5 h-3.5 border-t-2 border-l-2 border-emerald-600/60"></span>
+            <span class="absolute top-2.5 right-2.5 w-3.5 h-3.5 border-t-2 border-r-2 border-emerald-600/60"></span>
+            <span class="absolute bottom-2.5 left-2.5 w-3.5 h-3.5 border-b-2 border-l-2 border-emerald-600/60"></span>
+            <span class="absolute bottom-2.5 right-2.5 w-3.5 h-3.5 border-b-2 border-r-2 border-emerald-600/60"></span>
+
+            <div class="text-3xl mb-1.5">📸</div>
+            <div class="font-bold text-emerald-900 text-sm">點擊拍照／選照片，或直接拖曳圖片進來</div>
+            <div class="text-xs text-gray-600 mt-1">請將<strong>玉米葉片或葉鞘／莖基部置於畫面中央</strong>，系統將自動聚焦分析</div>
+            <input type="file" id="leafUpload" accept="image/*" class="hidden" onchange="handleImageUpload(event)" />
+          </label>
+
+          <!-- 田間補充觀察選項 -->
+          <div class="bg-gray-50 border border-gray-200 rounded-xl p-3.5 space-y-3">
+            <div>
+              <span class="text-xs font-bold text-gray-700 block mb-1.5">現場觀察異常部位（輔助區分病因，可留預設）：</span>
+              <div class="grid grid-cols-2 gap-1.5 text-xs">
+                <label class="flex items-center gap-1.5 bg-white border border-gray-200 rounded-lg px-2.5 py-1.5 cursor-pointer hover:border-emerald-500">
+                  <input type="radio" name="symptomPos" value="lower_wilting" onchange="onSymptomPosChange()" class="accent-emerald-700" />
+                  <span>下位葉萎凋／葉鞘黃化</span>
+                </label>
+                <label class="flex items-center gap-1.5 bg-white border border-gray-200 rounded-lg px-2.5 py-1.5 cursor-pointer hover:border-emerald-500">
+                  <input type="radio" name="symptomPos" value="top_curl" onchange="onSymptomPosChange()" class="accent-emerald-700" />
+                  <span>心葉捲曲／蟲咬孔洞</span>
+                </label>
+                <label class="flex items-center gap-1.5 bg-white border border-gray-200 rounded-lg px-2.5 py-1.5 cursor-pointer hover:border-emerald-500">
+                  <input type="radio" name="symptomPos" value="stem_base" onchange="onSymptomPosChange()" class="accent-emerald-700" />
+                  <span>莖基部褐變／倒伏風險</span>
+                </label>
+                <label class="flex items-center gap-1.5 bg-white border border-gray-200 rounded-lg px-2.5 py-1.5 cursor-pointer hover:border-emerald-500">
+                  <input type="radio" name="symptomPos" value="whole_leaf" onchange="onSymptomPosChange()" class="accent-emerald-700" />
+                  <span>葉片條斑／褐斑或褪綠</span>
+                </label>
+                <label class="flex items-center gap-1.5 bg-emerald-50/70 border border-emerald-200 rounded-lg px-2.5 py-1.5 cursor-pointer hover:border-emerald-500 col-span-2">
+                  <input type="radio" name="symptomPos" value="none" checked onchange="onSymptomPosChange()" class="accent-emerald-700" />
+                  <span class="font-medium text-emerald-950">無明顯異常／僅檢視玉米葉片健康度</span>
+                </label>
+              </div>
+            </div>
+
+            <div id="eveningRecoverBox" class="hidden pt-2.5 border-t border-gray-200">
+              <label class="flex items-start gap-2 cursor-pointer">
+                <input type="checkbox" id="notRecoverEvening" onchange="reRunCurrentImage()" class="mt-0.5 accent-red-600 w-4 h-4" />
+                <span class="text-xs text-gray-700 font-medium">
+                  <strong>傍晚降溫或灌溉後仍無法恢復挺立</strong>（勾選代表莖基／根系受損或病害風險高，非單純午間失水）
+                </span>
+              </label>
+            </div>
+          </div>
+
+          <!-- 體驗範本 -->
+          <div class="space-y-2 pt-1">
+            <div class="text-xs font-bold text-gray-600">或點選「玉米田間典型病徵體驗範本」快速演示：</div>
+            <button type="button" onclick="loadSampleCase('wilt', true)" class="w-full text-left p-2.5 rounded-xl bg-red-50 hover:bg-red-100 border border-red-200 flex items-center justify-between transition">
+              <span class="text-xs font-bold text-red-900">🥀 範本 A：玉米莖基褐變與下位葉失水萎凋</span>
+              <span class="text-xs font-bold text-red-700">測試 →</span>
+            </button>
+            <button type="button" onclick="loadSampleCase('nitrogen', true)" class="w-full text-left p-2.5 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 flex items-center justify-between transition">
+              <span class="text-xs font-bold text-amber-900">🍂 範本 B：中肋呈倒 V 字褪綠黃化（疑似缺氮）</span>
+              <span class="text-xs font-bold text-amber-700">測試 →</span>
+            </button>
+            <button type="button" onclick="loadSampleCase('heat', true)" class="w-full text-left p-2.5 rounded-xl bg-orange-50 hover:bg-orange-100 border border-orange-200 flex items-center justify-between transition">
+              <span class="text-xs font-bold text-orange-900">🔥 範本 C：高溫乾熱葉片捲曲與蒸散逆境</span>
+              <span class="text-xs font-bold text-orange-700">測試 →</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 右側：診斷結果、多維生理指標與熱區標註 -->
+        <div class="lg:col-span-7 bg-white rounded-2xl shadow-sm border border-gray-200 p-5 flex flex-col justify-between space-y-4">
+          <div id="diagResultBox" class="space-y-4">
+            <div class="flex flex-col sm:flex-row gap-4 items-start">
+              <!-- 影像預覽 -->
+              <div class="w-full sm:w-48 h-48 rounded-xl bg-gray-100 border border-gray-200 overflow-hidden flex-shrink-0 flex items-center justify-center relative">
+                <canvas id="overlayCanvas" class="hidden w-full h-full object-cover"></canvas>
+                <div id="sampleGraphic" class="text-center p-3">
+                  <div class="text-4xl mb-1">🌽</div>
+                  <div class="text-xs font-bold text-gray-500">等待玉米影像輸入</div>
+                </div>
+              </div>
+
+              <div class="flex-1 space-y-2">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span id="diagStatusBadge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">
+                    ✅ 系統就緒・可上傳實拍或點選範本
+                  </span>
+
+                  <!-- 目標作物下拉選單 -->
+                  <label class="inline-flex items-center gap-1 bg-gray-100 hover:bg-gray-200/80 border border-gray-200 rounded-full px-2.5 py-0.5 text-xs font-medium text-gray-800 transition">
+                    <span class="text-gray-500">作物：</span>
+                    <select id="diagCropSelect" onchange="onDiagCropChange()" class="bg-transparent font-bold text-emerald-900 outline-none cursor-pointer">
+                      <option value="食用玉米與青割玉米(目前主要選項)" selected>食用玉米與青割玉米(目前主要選項)</option>
+                      <option value="future" disabled>其他作物（資料收集與建構中）</option>
+                    </select>
+                  </label>
+
+                  <span id="diagConfidenceBadge" class="hidden px-2.5 py-0.5 rounded-full text-xs font-bold bg-sky-100 text-sky-800">
+                    快篩信心度：--%
+                  </span>
+                </div>
+                <h3 id="diagTitle" class="text-xl font-black text-gray-900">
+                  請上傳玉米葉片照片進行多維度病害快篩
+                </h3>
+                <p id="diagMetrics" class="text-xs text-gray-500 leading-relaxed">
+                  自動聚焦中央取景區，逐格掃描玉米葉片捲曲邊緣密度、葉綠素光譜飽和度與褐變壞死指標，不受外圍雜訊干擾。
+                </p>
+              </div>
+            </div>
+
+            <!-- 三維植物生理量化指標卡 -->
+            <div id="bioIndicatorsCard" class="hidden grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <div class="bg-gray-50 border border-gray-200 rounded-xl p-3">
+                <div class="flex justify-between text-xs font-bold text-gray-600 mb-1">
+                  <span>葉綠素飽和度</span>
+                  <span id="indChlorophyllVal" class="text-emerald-700">--%</span>
+                </div>
+                <div class="w-full bg-gray-200 rounded-full h-2">
+                  <div id="indChlorophyllBar" class="bg-emerald-500 h-2 rounded-full transition-all" style="width: 0%"></div>
+                </div>
+              </div>
+              <div class="bg-gray-50 border border-gray-200 rounded-xl p-3">
+                <div class="flex justify-between text-xs font-bold text-gray-600 mb-1">
+                  <span>捲葉失水指數</span>
+                  <span id="indWiltCurlVal" class="text-orange-600">--%</span>
+                </div>
+                <div class="w-full bg-gray-200 rounded-full h-2">
+                  <div id="indWiltCurlBar" class="bg-orange-500 h-2 rounded-full transition-all" style="width: 0%"></div>
+                </div>
+              </div>
+              <div class="bg-gray-50 border border-gray-200 rounded-xl p-3">
+                <div class="flex justify-between text-xs font-bold text-gray-600 mb-1">
+                  <span>褐變壞死風險</span>
+                  <span id="indNecrosisVal" class="text-red-600">--%</span>
+                </div>
+                <div class="w-full bg-gray-200 rounded-full h-2">
+                  <div id="indNecrosisBar" class="bg-red-600 h-2 rounded-full transition-all" style="width: 0%"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 診斷處方詳情區 -->
+            <div id="diagPrescriptionCard" class="hidden bg-gray-50 border border-gray-200 rounded-2xl p-4 space-y-3">
+              <p id="diagAdviceText" class="text-sm text-gray-700 leading-relaxed"></p>
+
+              <div id="manualOverrideRow" class="hidden pt-1">
+                <button type="button" id="manualOverrideBtn" onclick="toggleManualOverride()" class="text-xs text-amber-800 bg-amber-50 hover:bg-amber-100 border border-amber-200 px-3 py-1.5 rounded-lg font-medium transition">
+                  🔍 現場肉眼已觀察到葉片萎凋或病斑？點此切換為【疑似病株深度防護處方】
+                </button>
+              </div>
+
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2 border-t border-gray-200">
+                <div>
+                  <span class="text-xs text-gray-500 block">AI 推薦調配處方</span>
+                  <strong id="diagFormulaText" class="text-base font-black text-emerald-900">A50 : B50（稀釋 800 倍）</strong>
+                </div>
+                <button type="button" id="diagApplyBtn" onclick="applyDiagToCalculator()" class="bg-emerald-800 hover:bg-emerald-900 text-white text-xs font-bold py-2.5 px-4 rounded-xl transition">
+                  一鍵套用此處方至田間配製計算 →
+                </button>
+              </div>
+            </div>
+
+            <!-- 初步快篩警語 -->
+            <div class="bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 flex items-start gap-2.5 text-xs text-slate-600 leading-relaxed">
+              <span class="text-sm mt-0.5 flex-shrink-0">🛡️</span>
+              <div>
+                <strong class="text-slate-800">初步快篩定位聲明：</strong>本 AI 影像分析僅供「玉米田間早期生理狀態與逆境快篩輔助參考」，非最終植物病理學確診。若田區出現持續性萎凋、莖基軟腐或大面積病斑，建議搭配剖莖檢視或送交農業改良場／植物診療師進行專業診斷。
+              </div>
+            </div>
+
+            <!-- 非植物／色紙防呆警告區 -->
+            <div id="diagWarningCard" class="hidden bg-red-50 border border-red-300 rounded-2xl p-4 space-y-2">
+              <div class="font-bold text-red-900 text-sm flex items-center gap-1.5">
+                <span>🚫 無法辨識為有效玉米葉片</span>
+              </div>
+              <p id="diagWarningReason" class="text-xs text-red-800 leading-relaxed">
+                畫面中央未偵測到足夠的植物葉綠素光譜與平行葉脈紋理特徵（可能為純色紙張、背景牆面、手部或非植物物體）。請重新對準玉米葉片或莖部中央拍攝後再試一次。
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="bg-white border-t border-gray-200 py-4 mt-8">
+    <div class="max-w-6xl mx-auto px-4 text-center text-xs text-gray-500">
+      © 2026 蟲力蛹現（團隊：蛹續蟲生）｜國立屏東科技大學・116 年度氣候變遷創意實作競賽作品
+    </div>
+  </footer>
+
+  <script>
+    // ==================== PWA 桌面圖示與 Manifest ====================
+    (function setupPWA() {
+      const svgIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+        <rect width="512" height="512" rx="112" fill="#0f3d2e"/>
+        <circle cx="256" cy="256" r="185" fill="#14533e"/>
+        <text x="256" y="315" font-size="220" text-anchor="middle">🌽</text>
+      </svg>`;
+      const iconDataUrl = 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(svgIcon)));
+      const appleIcon = document.getElementById('appleTouchIcon');
+      const manifestLink = document.getElementById('pwaManifest');
+      if (appleIcon) appleIcon.href = iconDataUrl;
+
+      const manifest = {
+        name: "蟲力蛹現｜AI 智慧農務決策與玉米逆境中控台",
+        short_name: "蟲力蛹現",
+        start_url: "./",
+        display: "standalone",
+        background_color: "#f3f6f4",
+        theme_color: "#0f3d2e",
+        orientation: "portrait",
+        icons: [
+          { src: iconDataUrl, sizes: "192x192", type: "image/svg+xml", purpose: "any maskable" },
+          { src: iconDataUrl, sizes: "512x512", type: "image/svg+xml", purpose: "any maskable" }
+        ]
+      };
+      if (manifestLink) {
+        const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
+        manifestLink.href = URL.createObjectURL(manifestBlob);
+      }
+    })();
+
+    // ==================== 全域狀態 ====================
+    let currentRiskPrescription = { ratio: "25:75", dilution: "300" };
+    let currentDiagPrescription = { ratio: "25:75", dilution: "300" };
+    let currentLoadedImage = null;
+    let currentSampleType = null;
+    let manualOverrideActive = false;
+
+    // ==================== 分頁切換 ====================
+    function switchTab(tabNum) {
+      [1, 2, 3].forEach((n) => {
+        const panel = document.getElementById(`panel-tab${n}`);
+        const btn = document.getElementById(`btn-tab${n}`);
+        if (n === tabNum) {
+          panel.classList.remove("hidden");
+          btn.className = "tab-active py-3 px-4 rounded-xl text-sm md:text-base transition flex items-center justify-center gap-2";
+          btn.querySelector("span").className = "w-6 h-6 rounded-full bg-gray-900 text-amber-400 text-xs flex items-center justify-center font-bold";
+        } else {
+          panel.classList.add("hidden");
+          btn.className = "tab-inactive py-3 px-4 rounded-xl text-sm md:text-base transition flex items-center justify-center gap-2";
+          btn.querySelector("span").className = "w-6 h-6 rounded-full bg-white/20 text-white text-xs flex items-center justify-center font-bold";
+        }
+      });
+    }
+
+    // ==================== 分頁一：作物與氣象預警 ====================
+    function toggleCropDropdown() {
+      const dd = document.getElementById("cropDropdown");
+      dd.classList.toggle("hidden");
+    }
+
+    document.addEventListener("click", function (e) {
+      const dd = document.getElementById("cropDropdown");
+      const wrapper = document.getElementById("cropDropdownWrapper");
+      if (!dd || !wrapper) return;
+      if (!wrapper.contains(e.target)) {
+        dd.classList.add("hidden");
+      }
+    });
+
+    function applyRegionPreset() {
+      const region = document.getElementById("regionSelect").value;
+      const presets = {
+        pingtung: { temp: 35.5, humid: 84 },
+        chiayi: { temp: 34.5, humid: 72 },
+        changhua: { temp: 33.0, humid: 78 },
+        nantou: { temp: 29.0, humid: 70 }
+      };
+      if (presets[region]) {
+        document.getElementById("tempInput").value = presets[region].temp;
+        document.getElementById("humidInput").value = presets[region].humid;
+      }
+      runRiskAssessment();
+    }
+
+    function setCustomRegion() {
+      document.getElementById("regionSelect").value = "custom";
+    }
+
+    function runRiskAssessment() {
+      const tempRaw = parseFloat(document.getElementById("tempInput").value);
+      const humidRaw = parseFloat(document.getElementById("humidInput").value);
+      const temp = Number.isFinite(tempRaw) ? Math.max(0, Math.min(55, tempRaw)) : 30;
+      const humid = Number.isFinite(humidRaw) ? Math.max(0, Math.min(100, humidRaw)) : 70;
+      const stage = document.getElementById("growthStage").value;
+      const wiltHistory = document.getElementById("wiltHistory").checked;
+
+      let heatScore = Math.round((temp - 24) * 7.2);
+      if (stage === "flowering") heatScore += 9;
+      if (stage === "fruiting") heatScore += 5;
+      heatScore = Math.max(10, Math.min(100, heatScore));
+
+      let wiltScore = Math.round((temp - 22) * 3.5 + (humid - 50) * 1.1);
+      if (wiltHistory) wiltScore += 18;
+      wiltScore = Math.max(10, Math.min(100, wiltScore));
+
+      document.getElementById("heatScoreText").innerText = `${heatScore} / 100`;
+      document.getElementById("heatBar").style.width = `${heatScore}%`;
+      document.getElementById("wiltScoreText").innerText = `${wiltScore} / 100`;
+      document.getElementById("wiltBar").style.width = `${wiltScore}%`;
+
+      const badge = document.getElementById("riskBadge");
+      const title = document.getElementById("prescriptionTitle");
+      const desc = document.getElementById("prescriptionDesc");
+
+      if (wiltScore >= 75) {
+        currentRiskPrescription = { ratio: "25:75", dilution: "300" };
+        badge.className = "px-3 py-1 rounded-full text-xs font-bold bg-red-100 text-red-800";
+        badge.innerText = "⚠️ 高風險雙重逆境預警（高溫授粉逆境＋病害誘發）";
+        title.innerText = "建議比例 A25 : B75（強化抗病防禦＋根圈保護）";
+        desc.innerText = `未來 3 日高溫達 ${temp}°C 且濕度 ${humid}%，容易造成玉米花粉失活、花絲乾枯並誘發莖腐／葉斑病。建議於逆境來臨前 3–5 天，以稀釋 300 倍進行葉面噴施與根圈灌注，提高幾丁寡糖比例以活化防禦反應。`;
+      } else if (heatScore >= 70) {
+        currentRiskPrescription = { ratio: "75:25", dilution: "500" };
+        badge.className = "px-3 py-1 rounded-full text-xs font-bold bg-orange-100 text-orange-800";
+        badge.innerText = "🔥 中高風險熱緊迫預警（預防授粉不良與捲葉）";
+        title.innerText = "建議比例 A75 : B25（高抗逆促生＋籽粒充實）";
+        desc.innerText = `未來 3 日高溫達 ${temp}°C，可能影響玉米抽穗授粉與籽粒充實。建議提前以稀釋 500 倍於傍晚葉面噴施，提高農廢胺基酸比例，強化抗逆代謝並穩定結穗。`;
+      } else {
+        currentRiskPrescription = { ratio: "50:50", dilution: "800" };
+        badge.className = "px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800";
+        badge.innerText = "✅ 低風險常規期（雙效平衡養護）";
+        title.innerText = "建議比例 A50 : B50（常規發根固本＋雙效平衡）";
+        desc.innerText = `未來 3 日玉米產區氣候條件相對穩定（${temp}°C / ${humid}%），建議以稀釋 800 倍進行日常預防養護，兼顧根系發育與基礎防禦力。`;
+      }
+
+      const [rA, rB] = currentRiskPrescription.ratio.split(":");
+      document.getElementById("ratioAText").innerText = `${rA}%`;
+      document.getElementById("ratioBText").innerText = `${rB}%`;
+      document.getElementById("dilutionText").innerText = `${currentRiskPrescription.dilution} 倍`;
+    }
+
+    function applyToCalculator() {
+      document.getElementById("calcRatio").value = currentRiskPrescription.ratio;
+      document.getElementById("calcDilution").value = currentRiskPrescription.dilution;
+      calculateTanks();
+      switchTab(2);
+    }
+
+    // ==================== 分頁二：桶數計算機 ====================
+    function calculateTanks() {
+      const rawVal = parseFloat(document.getElementById("areaValue").value);
+      const val = Number.isFinite(rawVal) && rawVal > 0 ? rawVal : 0;
+      const unit = document.getElementById("areaUnit").value;
+      const tankCap = parseFloat(document.getElementById("tankCapacity").value) || 20;
+      const ratioStr = document.getElementById("calcRatio").value;
+      const dilution = parseFloat(document.getElementById("calcDilution").value) || 500;
+
+      const toHa = { fen: 0.09699, ping: 0.00033058, jia: 0.9699, ha: 1.0 };
+      const ha = val * (toHa[unit] || 0.09699);
+      const totalWater = ha * 1000;
+      const totalTanks = totalWater / tankCap;
+      const wholeTanks = val > 0 ? Math.ceil(totalTanks) : 0;
+
+      const [rA, rB] = ratioStr.split(":").map(Number);
+      const perTankTotalMl = (tankCap * 1000) / dilution;
+      const perTankA = perTankTotalMl * (rA / 100);
+      const perTankB = perTankTotalMl * (rB / 100);
+
+      const totalMl = (totalWater * 1000) / dilution;
+      const totalA = totalMl * (rA / 100);
+      const totalB = totalMl * (rB / 100);
+
+      document.getElementById("areaConvertedText").innerText =
+        `換算標準面積：約 ${ha.toFixed(3)} 公頃（預估總稀釋水量 ${Math.round(totalWater)} 公升）`;
+      document.getElementById("totalTanksText").innerText = totalTanks.toFixed(1);
+      document.getElementById("wholeTankHint").innerText =
+        wholeTanks > 0 ? `（現場建議備足 ${wholeTanks} 桶）` : "（請輸入大於 0 的面積）";
+      document.getElementById("totalWaterText").innerText =
+        `總稀釋用水量：${Math.round(totalWater)} 公升 ｜ 總原液需求：${Math.round(totalMl)} mL`;
+      document.getElementById("perTankLiter").innerText = tankCap;
+      document.getElementById("perTankA").innerHTML = `${perTankA.toFixed(1)} <small class="text-xs font-normal">mL</small>`;
+      document.getElementById("perTankB").innerHTML = `${perTankB.toFixed(1)} <small class="text-xs font-normal">mL</small>`;
+      document.getElementById("totalA").innerText = `${totalA.toFixed(1)} mL`;
+      document.getElementById("totalB").innerText = `${totalB.toFixed(1)} mL`;
+    }
+
+    function copyRecipe() {
+      const areaVal = document.getElementById("areaValue").value || "0";
+      const unitSelect = document.getElementById("areaUnit");
+      const unitLabel = unitSelect.options[unitSelect.selectedIndex].text.split("（")[0];
+      const tankCap = document.getElementById("tankCapacity").value;
+      const ratio = document.getElementById("calcRatio").value;
+      const dilution = document.getElementById("calcDilution").value;
+      const tanks = document.getElementById("totalTanksText").innerText;
+      const perA = document.getElementById("perTankA").innerText.replace(/\s+/g, " ");
+      const perB = document.getElementById("perTankB").innerText.replace(/\s+/g, " ");
+      const totA = document.getElementById("totalA").innerText;
+      const totB = document.getElementById("totalB").innerText;
+      const [rA, rB] = ratio.split(":");
+
+      const summary = [
+        "【蟲力蛹現｜玉米田間配藥清單】",
+        `面積：${areaVal} ${unitLabel}`,
+        `處方：A${rA} : B${rB}（稀釋 ${dilution} 倍）`,
+        `噴霧桶：${tankCap} L／桶（總計約 ${tanks} 桶）`,
+        `每桶原液：A 劑 ${perA} ＋ B 劑 ${perB}`,
+        `全區總備料：A 劑 ${totA} ＋ B 劑 ${totB}`,
+        "順序：先裝半桶水 → 倒 B 劑、A 劑拌勻 → 補滿水（避開上午 11:00–下午 2:00）"
+      ].join("\n");
+
+      const btn = document.getElementById("copyRecipeBtn");
+      const markDone = () => {
+        btn.innerText = "✅ 已複製清單";
+        setTimeout(() => { btn.innerText = "📋 複製配藥清單"; }, 2000);
+      };
+
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(summary).then(markDone).catch(() => fallbackCopy(summary, markDone));
+      } else {
+        fallbackCopy(summary, markDone);
+      }
+    }
+
+    function fallbackCopy(text, onDone) {
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        document.body.removeChild(ta);
+        onDone();
+      } catch (err) {
+        alert("瀏覽器未開放自動複製，請手動記下右側數字。");
+      }
+    }
+
+    // ==================== 分頁三：AI 葉片影像診斷 ====================
+    function setupDragAndDrop() {
+      const zone = document.getElementById("dropZone");
+      if (!zone) return;
+      ["dragenter", "dragover"].forEach((evt) => {
+        zone.addEventListener(evt, (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          zone.classList.add("drop-active");
+        });
+      });
+      ["dragleave", "drop"].forEach((evt) => {
+        zone.addEventListener(evt, (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          zone.classList.remove("drop-active");
+        });
+      });
+      zone.addEventListener("drop", (e) => {
+        const file = e.dataTransfer && e.dataTransfer.files ? e.dataTransfer.files[0] : null;
+        if (file && file.type.startsWith("image/")) {
+          loadFileAsImage(file);
+        }
+      });
+    }
+
+    function onSymptomPosChange() {
+      const selected = document.querySelector('input[name="symptomPos"]:checked')?.value || "none";
+      const box = document.getElementById("eveningRecoverBox");
+      if (selected === "lower_wilting" || selected === "stem_base") {
+        box.classList.remove("hidden");
+      } else {
+        box.classList.add("hidden");
+        document.getElementById("notRecoverEvening").checked = false;
+      }
+      reRunCurrentImage();
+    }
+
+    function onDiagCropChange() {
+      reRunCurrentImage();
+    }
+
+    function handleImageUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      loadFileAsImage(file);
+    }
+
+    function loadFileAsImage(file) {
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        const img = new Image();
+        img.onload = function () {
+          currentLoadedImage = img;
+          currentSampleType = null;
+          manualOverrideActive = false;
+          analyzeImage(img);
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function reRunCurrentImage() {
+      if (currentSampleType) {
+        loadSampleCase(currentSampleType, false);
+      } else if (currentLoadedImage) {
+        analyzeImage(currentLoadedImage);
+      }
+    }
+
+    function resetDiagnosis() {
+      currentLoadedImage = null;
+      currentSampleType = null;
+      manualOverrideActive = false;
+      document.getElementById("leafUpload").value = "";
+      document.querySelector('input[name="symptomPos"][value="none"]').checked = true;
+      document.getElementById("notRecoverEvening").checked = false;
+      document.getElementById("eveningRecoverBox").classList.add("hidden");
+
+      const canvas = document.getElementById("overlayCanvas");
+      canvas.classList.add("hidden");
+      document.getElementById("sampleGraphic").classList.remove("hidden");
+      document.getElementById("diagWarningCard").classList.add("hidden");
+      document.getElementById("bioIndicatorsCard").classList.add("hidden");
+      document.getElementById("diagPrescriptionCard").classList.add("hidden");
+      document.getElementById("diagConfidenceBadge").classList.add("hidden");
+
+      const badge = document.getElementById("diagStatusBadge");
+      badge.className = "px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800";
+      badge.innerText = "✅ 系統就緒・可上傳實拍或點選範本";
+      document.getElementById("diagTitle").innerText = "請上傳玉米葉片照片進行多維度病害快篩";
+      document.getElementById("diagMetrics").innerText = "自動聚焦中央取景區，逐格掃描玉米葉片捲曲邊緣密度、葉綠素光譜飽和度與褐變壞死指標，不受外圍雜訊干擾。";
+    }
+
+    function drawSampleCanvas(type) {
+      const canvas = document.getElementById("overlayCanvas");
+      const ctx = canvas.getContext("2d");
+      canvas.width = 240;
+      canvas.height = 240;
+      canvas.classList.remove("hidden");
+      document.getElementById("sampleGraphic").classList.add("hidden");
+
+      ctx.fillStyle = type === "wilt" ? "#d6d3cd" : type === "nitrogen" ? "#e5e7eb" : "#ede9e3";
+      ctx.fillRect(0, 0, 240, 240);
+
+      // 繪製玉米狹長線形葉片與平行葉脈
+      ctx.save();
+      ctx.translate(120, 120);
+      ctx.rotate(type === "wilt" ? 0.34 : type === "heat" ? -0.14 : 0.04);
+      ctx.beginPath();
+      ctx.moveTo(-18, -96);
+      ctx.quadraticCurveTo(28, -20, 14, 96);
+      ctx.lineTo(-14, 96);
+      ctx.quadraticCurveTo(-28, -20, -18, -96);
+      ctx.closePath();
+      ctx.fillStyle = type === "wilt" ? "#567d41" : type === "nitrogen" ? "#c4ae42" : "#6a8e3d";
+      ctx.fill();
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = type === "wilt" ? "#5e3c2c" : type === "heat" ? "#9a5b25" : "#4b6030";
+      ctx.stroke();
+
+      // 中肋與平行脈
+      ctx.beginPath();
+      ctx.moveTo(0, -88);
+      ctx.lineTo(0, 90);
+      ctx.strokeStyle = type === "wilt" ? "#6e4935" : "#e3ecb8";
+      ctx.lineWidth = type === "wilt" ? 3.5 : 2.5;
+      ctx.stroke();
+
+      for (let y = -68; y <= 72; y += 16) {
+        ctx.beginPath();
+        ctx.moveTo(-12, y);
+        ctx.lineTo(12, y + 4);
+        ctx.lineWidth = 1;
+        ctx.strokeStyle = type === "wilt" ? "rgba(110,73,53,0.45)" : "rgba(227,236,184,0.5)";
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      ctx.strokeStyle = "rgba(255,255,255,0.88)";
+      ctx.setLineDash([5, 4]);
+      ctx.lineWidth = 2;
+      ctx.strokeRect(40, 40, 160, 160);
+      ctx.setLineDash([]);
+
+      if (type === "wilt") {
+        ctx.strokeStyle = "#ef4444";
+        ctx.lineWidth = 2.5;
+        ctx.strokeRect(88, 92, 54, 54);
+        ctx.strokeRect(102, 136, 44, 42);
+      } else if (type === "nitrogen") {
+        ctx.strokeStyle = "#f59e0b";
+        ctx.lineWidth = 2.5;
+        ctx.strokeRect(76, 66, 88, 108);
+      } else {
+        ctx.strokeStyle = "#f97316";
+        ctx.lineWidth = 2.5;
+        ctx.strokeRect(68, 58, 104, 58);
+      }
+    }
+
+    function loadSampleCase(type, resetOverride) {
+      currentSampleType = type;
+      currentLoadedImage = null;
+      if (resetOverride) manualOverrideActive = false;
+      drawSampleCanvas(type);
+
+      const crop = document.getElementById("diagCropSelect").value;
+      const symptomPos = document.querySelector('input[name="symptomPos"]:checked')?.value || "none";
+      const notRecover = document.getElementById("notRecoverEvening").checked;
+
+      if (type === "wilt" || manualOverrideActive || (symptomPos === "lower_wilting" && notRecover) || (symptomPos === "stem_base" && notRecover)) {
+        const isManualOnly = type !== "wilt" && manualOverrideActive;
+        const chlor = type === "wilt" ? 54 : type === "nitrogen" ? 38 : 65;
+        const wilt = type === "wilt" ? 68 : Math.min(92, (notRecover ? 78 : 58) + (isManualOnly ? 12 : 0));
+        const necro = type === "wilt" ? 94 : type === "nitrogen" ? 15 : 28;
+        showDiagnosisUI({
+          badgeClass: "bg-red-100 text-red-800",
+          badgeText: isManualOnly ? "🚨 已切換：疑似病株深度防護處方" : "🚨 高度疑似莖腐／萎凋逆境風險",
+          confidence: isManualOnly ? "人工覆核" : notRecover ? "91%" : "86%",
+          title: `${crop}偵測到莖基／葉片失水萎凋與褐變徵兆`,
+          metrics: isManualOnly
+            ? "已依現場肉眼觀察切換為深度防護模式；紅框區域建議搭配剖莖檢視確認。"
+            : "雙層快篩：影像形態偵測到葉片萎凋捲縮與褐變訊號，紅框標註處為異常熱區。",
+          chlorophyll: chlor,
+          wilt: wilt,
+          necrosis: necro,
+          advice: "玉米出現葉片失水萎凋或莖基／葉鞘褐變，可能與土壤莖腐菌、根系受損或高溫高濕病害有關。建議檢視植株立性與莖基部組織，並以 A25:B75 黑水虻幾丁寡糖配方進行根圈灌注與葉面防護。",
+          formula: "A25 : B75（稀釋 300 倍根圈灌注＋葉噴）",
+          ratio: "25:75",
+          dilution: "300",
+          showOverride: isManualOnly,
+          overrideActive: isManualOnly
+        });
+      } else if (type === "nitrogen") {
+        showDiagnosisUI({
+          badgeClass: "bg-amber-100 text-amber-800",
+          badgeText: "🍂 疑似缺氮或養分吸收受阻",
+          confidence: "82%",
+          title: `${crop}葉片呈現褪綠黃化趨勢`,
+          metrics: "光譜分析顯示葉綠素飽和度偏低（38%），無明顯大面積壞死褐變，符合早期營養逆境特徵。",
+          chlorophyll: 38, wilt: 24, necrosis: 15,
+          advice: "玉米缺氮常由下位葉或中肋率先黃化。建議補充富含小分子游離胺基酸的 A 劑比例（A75:B25），稀釋 500 倍進行葉面噴施，並確認土壤水分與追肥狀況。",
+          formula: "A75 : B25（稀釋 500 倍葉面噴施）",
+          ratio: "75:25", dilution: "500",
+          showOverride: true,
+          overrideActive: false
+        });
+      } else {
+        const pestNote = symptomPos === "top_curl"
+          ? "已同時記錄「心葉捲曲／蟲咬孔洞」，建議順道巡視心葉是否有秋行軍蟲或害蟲危害，再配合高溫防護。"
+          : "高溫乾熱容易使玉米葉片捲曲減少蒸散並影響授粉，建議調高 A 劑抗逆促生比例（A75:B25），稀釋 500 倍於傍晚噴施，緩解熱緊迫。";
+        showDiagnosisUI({
+          badgeClass: "bg-orange-100 text-orange-800",
+          badgeText: symptomPos === "top_curl" ? "🔥 高溫捲葉／留意心葉蟲害風險" : "🔥 高溫乾熱捲葉與蒸散逆境",
+          confidence: "80%",
+          title: `${crop}出現高溫捲葉徵兆`,
+          metrics: "偵測到中度捲葉失水（52%），建議於傍晚降溫時段進行葉面防護。",
+          chlorophyll: 65, wilt: symptomPos === "top_curl" ? 64 : 52, necrosis: 28,
+          advice: pestNote,
+          formula: "A75 : B25（稀釋 500 倍傍晚噴施）",
+          ratio: "75:25", dilution: "500",
+          showOverride: true,
+          overrideActive: false
+        });
+      }
+    }
+
+    function analyzeImage(img) {
+      const canvas = document.getElementById("overlayCanvas");
+      const ctx = canvas.getContext("2d");
+      const size = 240;
+      canvas.width = size;
+      canvas.height = size;
+      canvas.classList.remove("hidden");
+      document.getElementById("sampleGraphic").classList.add("hidden");
+
+      const srcW = img.naturalWidth || img.width;
+      const srcH = img.naturalHeight || img.height;
+      const side = Math.min(srcW, srcH);
+      const sx = Math.max(0, (srcW - side) / 2);
+      const sy = Math.max(0, (srcH - side) / 2);
+      ctx.drawImage(img, sx, sy, side, side, 0, 0, size, size);
+
+      const roiX = 40, roiY = 40, roiSize = 160;
+      const roiData = ctx.getImageData(roiX, roiY, roiSize, roiSize).data;
+
+      let greenCount = 0, yellowCount = 0, brownCount = 0;
+      let lumSum = 0, lumSqSum = 0, edgeHits = 0;
+      const total = roiSize * roiSize;
+      const lumMap = new Float32Array(total);
+
+      for (let i = 0; i < total; i++) {
+        const idx = i * 4;
+        const r = roiData[idx], g = roiData[idx + 1], b = roiData[idx + 2];
+        const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+        lumMap[i] = lum;
+        lumSum += lum;
+        lumSqSum += lum * lum;
+
+        if (g > r + 8 && g > b + 8 && g > 38) {
+          greenCount++;
+        } else if (r > 125 && g > 110 && b < 105 && r >= g - 15) {
+          yellowCount++;
+        } else if (r > 55 && r < 170 && g > 28 && g < 118 && b < 88 && r > g + 10) {
+          brownCount++;
+        }
+      }
+
+      const lumMean = lumSum / total;
+      const lumStd = Math.sqrt(Math.max(0, lumSqSum / total - lumMean * lumMean));
+      for (let y = 1; y < roiSize - 1; y++) {
+        for (let x = 1; x < roiSize - 1; x++) {
+          const p = y * roiSize + x;
+          const gx = Math.abs(lumMap[p + 1] - lumMap[p - 1]);
+          const gy = Math.abs(lumMap[p + roiSize] - lumMap[p - roiSize]);
+          if (gx + gy > 34) edgeHits++;
+        }
+      }
+
+      const greenRatio = greenCount / total;
+      const yellowRatio = yellowCount / total;
+      const brownRatio = brownCount / total;
+      const edgeDensity = edgeHits / total;
+
+      const warnCard = document.getElementById("diagWarningCard");
+      const warnReason = document.getElementById("diagWarningReason");
+      const rxCard = document.getElementById("diagPrescriptionCard");
+      const bioCard = document.getElementById("bioIndicatorsCard");
+      const confBadge = document.getElementById("diagConfidenceBadge");
+
+      const lowPlantColor = greenRatio < 0.08 && yellowRatio < 0.12;
+      const flatSolidSurface = lumStd < 14 && edgeDensity < 0.02;
+
+      if (lowPlantColor || flatSolidSurface) {
+        warnCard.classList.remove("hidden");
+        rxCard.classList.add("hidden");
+        bioCard.classList.add("hidden");
+        confBadge.classList.add("hidden");
+        warnReason.innerText = flatSolidSurface
+          ? "畫面中央亮度與紋理變化過低，看起來像純色紙張、牆面或失焦色塊。請在自然光下重新對準玉米葉片或莖部中央拍攝。"
+          : "畫面中央未偵測到足夠的植物葉綠素或黃化光譜特徵（可能為背景、手部或非植物物體）。請重新對準玉米葉片或莖部中央拍攝後再試一次。";
+        const badge = document.getElementById("diagStatusBadge");
+        badge.innerText = "🚫 非有效玉米葉片影像";
+        badge.className = "px-2.5 py-0.5 rounded-full text-xs font-bold bg-red-100 text-red-800";
+        document.getElementById("diagTitle").innerText = "請重新對準玉米葉片中央拍攝";
+        document.getElementById("diagMetrics").innerText = `偵測結果：綠葉像素 ${(greenRatio * 100).toFixed(1)}%、亮度標準差 ${lumStd.toFixed(1)}，未通過葉片有效性快篩。`;
+        return;
+      }
+
+      warnCard.classList.add("hidden");
+
+      ctx.strokeStyle = "rgba(255,255,255,0.85)";
+      ctx.setLineDash([5, 4]);
+      ctx.lineWidth = 2;
+      ctx.strokeRect(roiX, roiY, roiSize, roiSize);
+      ctx.setLineDash([]);
+
+      const gridN = 4;
+      const cell = roiSize / gridN;
+      const hotCells = [];
+      for (let gy = 0; gy < gridN; gy++) {
+        for (let gx = 0; gx < gridN; gx++) {
+          let cBrown = 0, cYellow = 0, cEdge = 0;
+          const cTotal = cell * cell;
+          for (let dy = 0; dy < cell; dy++) {
+            for (let dx = 0; dx < cell; dx++) {
+              const px = gx * cell + dx;
+              const py = gy * cell + dy;
+              const p = py * roiSize + px;
+              const idx = p * 4;
+              const r = roiData[idx], g = roiData[idx + 1], b = roiData[idx + 2];
+              if (r > 55 && r < 170 && g > 28 && g < 118 && b < 88 && r > g + 10) cBrown++;
+              else if (r > 125 && g > 110 && b < 105 && r >= g - 15) cYellow++;
+              if (px > 0 && px < roiSize - 1 && py > 0 && py < roiSize - 1) {
+                const egx = Math.abs(lumMap[p + 1] - lumMap[p - 1]);
+                const egy = Math.abs(lumMap[p + roiSize] - lumMap[p - roiSize]);
+                if (egx + egy > 38) cEdge++;
+              }
+            }
+          }
+          const bRat = cBrown / cTotal;
+          const yRat = cYellow / cTotal;
+          const eRat = cEdge / cTotal;
+          if (bRat > 0.14) hotCells.push({ x: roiX + gx * cell, y: roiY + gy * cell, size: cell, color: "#ef4444" });
+          else if (yRat > 0.25 && eRat > 0.06) hotCells.push({ x: roiX + gx * cell, y: roiY + gy * cell, size: cell, color: "#f59e0b" });
+        }
+      }
+
+      const symptomPos = document.querySelector('input[name="symptomPos"]:checked')?.value || "none";
+      const notRecover = document.getElementById("notRecoverEvening").checked;
+      const crop = document.getElementById("diagCropSelect").value;
+
+      const chlorophyll = Math.min(96, Math.max(20, Math.round((greenRatio / Math.max(0.15, greenRatio + yellowRatio + brownRatio)) * 100)));
+      const necrosis = Math.min(96, Math.max(5, Math.round(brownRatio * 280)));
+      let wilt = Math.min(95, Math.max(12, Math.round(edgeDensity * 220 + necrosis * 0.25)));
+      if (symptomPos === "lower_wilting" || symptomPos === "stem_base") wilt = Math.max(wilt, notRecover ? 80 : 62);
+      if (symptomPos === "top_curl") wilt = Math.max(wilt, 58);
+
+      const severeDisease = manualOverrideActive || necrosis >= 48 || ((symptomPos === "lower_wilting" || symptomPos === "stem_base") && notRecover);
+      const mildYellow = !severeDisease && yellowRatio > 0.22 && greenRatio < 0.45;
+      const topCurlStress = !severeDisease && !mildYellow && symptomPos === "top_curl";
+
+      if (severeDisease) {
+        hotCells.slice(0, 6).forEach((hc) => {
+          ctx.strokeStyle = hc.color;
+          ctx.lineWidth = 2;
+          ctx.strokeRect(hc.x + 1, hc.y + 1, hc.size - 2, hc.size - 2);
+        });
+        if (hotCells.length === 0) {
+          ctx.strokeStyle = "#ef4444";
+          ctx.lineWidth = 2.5;
+          ctx.strokeRect(75, 75, 90, 90);
+        }
+        const conf = manualOverrideActive ? "人工覆核" : `${Math.min(90, 72 + (notRecover ? 10 : 0) + (necrosis >= 60 ? 6 : 0))}%`;
+        showDiagnosisUI({
+          badgeClass: "bg-red-100 text-red-800",
+          badgeText: manualOverrideActive ? "🚨 已切換：疑似病株深度防護處方" : "🚨 疑似病株或褐變／萎凋逆境風險",
+          confidence: conf,
+          title: `${crop}偵測到異常生理與褐變／萎凋徵兆`,
+          metrics: `中央 ROI 掃描：標註 ${hotCells.length || 1} 處熱區，褐變指標 ${necrosis}%、捲葉失水指數 ${wilt}%。建議搭配田間莖基與病斑檢視確認。`,
+          chlorophyll, wilt, necrosis,
+          advice: notRecover
+            ? "現場勾選「傍晚仍無法恢復挺立」，加上影像偵測異常，屬於高風險萎凋或莖腐警訊。建議加強田間巡檢並以 A25:B75（稀釋 300 倍）進行根圈灌注防護，必要時送交農改場診斷。"
+            : "已偵測到異常褐變或經人工覆核標記，建議提高 B 劑黑水虻幾丁寡糖比例（A25:B75），以稀釋 300 倍進行根圈灌注與葉面防護。",
+          formula: "A25 : B75（稀釋 300 倍根圈灌注）",
+          ratio: "25:75", dilution: "300",
+          showOverride: manualOverrideActive,
+          overrideActive: manualOverrideActive
+        });
+      } else if (mildYellow) {
+        hotCells.slice(0, 6).forEach((hc) => {
+          ctx.strokeStyle = "#f59e0b";
+          ctx.lineWidth = 2;
+          ctx.strokeRect(hc.x + 1, hc.y + 1, hc.size - 2, hc.size - 2);
+        });
+        showDiagnosisUI({
+          badgeClass: "bg-amber-100 text-amber-800",
+          badgeText: "🍂 疑似葉面黃化／養分吸收偏弱",
+          confidence: "79%",
+          title: `${crop}葉片呈現偏黃褪綠趨勢`,
+          metrics: `中央 ROI 掃描：黃化比例 ${(yellowRatio * 100).toFixed(1)}%、葉綠素飽和度 ${chlorophyll}%，褐變壞死指標偏低。`,
+          chlorophyll, wilt, necrosis,
+          advice: "影像呈現偏黃但尚未出現大面積焦褐壞死，建議補充富含胺基酸的 A 劑比例（A75:B25），稀釋 500 倍葉面噴施，同時留意是否有缺氮或根部排水不良狀況。",
+          formula: "A75 : B25（稀釋 500 倍葉面噴施）",
+          ratio: "75:25", dilution: "500",
+          showOverride: true,
+          overrideActive: false
+        });
+      } else if (topCurlStress) {
+        showDiagnosisUI({
+          badgeClass: "bg-orange-100 text-orange-800",
+          badgeText: "🔥 心葉捲曲／留意高溫與蟲害風險",
+          confidence: "76%",
+          title: `${crop}出現捲葉或心葉異常警訊`,
+          metrics: `中央 ROI 掃描：葉綠素飽和度 ${chlorophyll}%、捲葉失水指數 ${wilt}%。`,
+          chlorophyll, wilt, necrosis,
+          advice: "玉米捲葉常見於高溫乾熱逆境或心葉害蟲危害。建議先巡視心葉與葉背是否有蟲體或咬痕，並於傍晚以 A75:B25（稀釋 500 倍）協助舒緩熱緊迫。",
+          formula: "A75 : B25（稀釋 500 倍傍晚噴施）",
+          ratio: "75:25", dilution: "500",
+          showOverride: true,
+          overrideActive: false
+        });
+      } else {
+        showDiagnosisUI({
+          badgeClass: "bg-emerald-100 text-emerald-800",
+          badgeText: "✅ 玉米葉片狀態健康良好",
+          confidence: "84%",
+          title: `${crop}目前葉綠素飽和度正常、無顯著病徵`,
+          metrics: `中央 ROI 掃描：綠葉色澤均勻（葉綠素指標 ${chlorophyll}%），褐變壞死風險低（${necrosis}%），維持常規養護即可。`,
+          chlorophyll, wilt, necrosis,
+          advice: "目前玉米葉片健康狀態良好，建議依例行節奏使用 A50:B50（稀釋 800 倍）進行日常發根與防禦平衡保養。",
+          formula: "A50 : B50（稀釋 800 倍日常保養）",
+          ratio: "50:50", dilution: "800",
+          showOverride: true,
+          overrideActive: false
+        });
+      }
+    }
+
+    function showDiagnosisUI(data) {
+      document.getElementById("diagWarningCard").classList.add("hidden");
+      document.getElementById("bioIndicatorsCard").classList.remove("hidden");
+      document.getElementById("diagPrescriptionCard").classList.remove("hidden");
+
+      const badge = document.getElementById("diagStatusBadge");
+      badge.className = `px-2.5 py-0.5 rounded-full text-xs font-bold ${data.badgeClass}`;
+      badge.innerText = data.badgeText;
+
+      const confBadge = document.getElementById("diagConfidenceBadge");
+      confBadge.classList.remove("hidden");
+      confBadge.innerText = data.confidence === "人工覆核" ? "狀態：人工覆核" : `快篩信心度：${data.confidence}`;
+
+      document.getElementById("diagTitle").innerText = data.title;
+      document.getElementById("diagMetrics").innerText = data.metrics;
+      document.getElementById("diagAdviceText").innerText = data.advice;
+      document.getElementById("diagFormulaText").innerText = data.formula;
+
+      document.getElementById("indChlorophyllVal").innerText = `${data.chlorophyll}%`;
+      document.getElementById("indChlorophyllBar").style.width = `${data.chlorophyll}%`;
+      document.getElementById("indWiltCurlVal").innerText = `${data.wilt}%`;
+      document.getElementById("indWiltCurlBar").style.width = `${data.wilt}%`;
+      document.getElementById("indNecrosisVal").innerText = `${data.necrosis}%`;
+      document.getElementById("indNecrosisBar").style.width = `${data.necrosis}%`;
+
+      currentDiagPrescription = { ratio: data.ratio, dilution: data.dilution };
+      const overrideRow = document.getElementById("manualOverrideRow");
+      const overrideBtn = document.getElementById("manualOverrideBtn");
+      if (data.showOverride) {
+        overrideRow.classList.remove("hidden");
+        overrideBtn.innerText = data.overrideActive
+          ? "↩️ 恢復為【AI 自動影像判讀結果】"
+          : "🔍 現場肉眼已觀察到葉片萎凋或病斑？點此切換為【疑似病株深度防護處方】";
+      } else {
+        overrideRow.classList.add("hidden");
+      }
+    }
+
+    function toggleManualOverride() {
+      manualOverrideActive = !manualOverrideActive;
+      reRunCurrentImage();
+    }
+
+    function applyDiagToCalculator() {
+      document.getElementById("calcRatio").value = currentDiagPrescription.ratio;
+      document.getElementById("calcDilution").value = currentDiagPrescription.dilution;
+      calculateTanks();
+      switchTab(2);
+    }
+
+    // ==================== 初始化 ====================
+    setupDragAndDrop();
+    runRiskAssessment();
+    calculateTanks();
+  </script>
+</body>
+</html>
